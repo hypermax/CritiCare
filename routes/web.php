@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\BedTransferController;
+use App\Http\Controllers\CodeStatusController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DischargeController;
 use App\Http\Controllers\PatientController;
@@ -46,6 +47,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/hospitalizations/{hospitalization}/bed', [BedTransferController::class, 'update'])
         ->middleware('role:ADMIN,SENIOR,JUNIOR,NURSE')
         ->name('bed-transfers.update');
+
+    Route::get('/hospitalizations/{hospitalization}/code-status/create', [CodeStatusController::class, 'create'])
+        ->middleware('role:ADMIN,SENIOR')
+        ->name('code-status.create');
+    Route::post('/hospitalizations/{hospitalization}/code-status', [CodeStatusController::class, 'store'])
+        ->middleware('role:ADMIN,SENIOR')
+        ->name('code-status.store');
 
     Route::middleware('role:ADMIN')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');

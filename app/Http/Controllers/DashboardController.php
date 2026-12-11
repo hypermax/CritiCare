@@ -8,7 +8,7 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $hospitalizations = Hospitalization::with('patient')
+        $hospitalizations = Hospitalization::with('patient.codeStatuses')
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'transferred' THEN 1 ELSE 2 END")
             ->orderBy('bed_number')
             ->get();

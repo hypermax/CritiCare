@@ -110,6 +110,9 @@
                                         <span class="px-3 py-1 rounded-full text-xs font-semibold border {{ $statusColors[$h->status] ?? 'bg-gray-100 text-gray-800 border-gray-300' }}">
                                             {{ $h->status_label }}
                                         </span>
+                                        @if ($h->status === 'active')
+                                            <div class="mt-1">@include('code-status._badge', ['codeStatus' => $h->currentCodeStatus()])</div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3">
                                         @if ($h->status === 'active')
@@ -164,6 +167,9 @@
                             <div class="text-xs text-gray-700 bg-gray-50 rounded px-2 py-1 leading-snug line-clamp-2 min-h-[2.1rem]">
                                 {{ $h->admission_diagnosis ?? '—' }}
                             </div>
+                            @if ($h->status === 'active')
+                                <div>@include('code-status._badge', ['codeStatus' => $h->currentCodeStatus()])</div>
+                            @endif
                             <div class="flex justify-end pt-1.5 mt-auto border-t border-gray-100">
                                 @if ($h->status === 'active')
                                     @if (auth()->user()->hasAnyRole(['ADMIN', 'SENIOR', 'JUNIOR']))

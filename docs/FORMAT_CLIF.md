@@ -31,7 +31,7 @@
 | `crrt_therapy` | Épuration extrarénale continue | ⏳ Planifié |
 | `microbiology_culture` / `microbiology_susceptibility` | Microbiologie | 🔵 Plus tard |
 | `hospital_diagnosis` / `patient_procedures` | Diagnostics/procédures codés (CIM-10) | 🔵 Plus tard |
-| `code_status` | Limitations thérapeutiques | 🔵 Plus tard |
+| `code_status` | Limitations thérapeutiques | ✅ Existe (`code_status`, CLIF 3.0) |
 
 Tables applicatives **hors périmètre CLIF** (jamais exportées) : `audit_logs` (traçabilité), `settings` (paramétrage du service : nom hôpital/service, nombre de lits, listes de services).
 
@@ -120,3 +120,36 @@ Règles applicatives :
 - **Sortie (transfert/décès)** → clôture du segment en cours à `discharge_dttm`.
 - **Contrôles** : `out_dttm > in_dttm`, lit cible libre, aucun mouvement sur un séjour clôturé.
 - La migration reprend les séjours existants (un segment par séjour).
+
+
+## 6. Table `code_status` (CLIF 3.0) — implémentée
+
+Référence : https://clif-icu.com/data-dictionary/data-dictionary-3.0.0 (section `code_status`).
+En CLIF 3.0, la table est rattachée au **patient** (`patient_id`, pas de `hospitalization_id`). Elle représente l'intention du clinicien en matière de limitation des soins.
+
+| CritiCare `code_status` | CLIF 3.0 | Règle |
+|---|---|---|
+| `patient_id` | `patient_id` | Exporté via l'IPP pseudonymisé |
+| `start_dttm` | `start_dttm` | Heure de la décision ; export en UTC |
+| `code_status_name` | `code_status_name` | Libellé français saisi (ou texte libre si « Autre ») |
+| `code_status_category` | `code_status_category` | mCIDE : dnr, dnar, udnr, dnr_or_dni, dnar_or_dni, dni_only, and, full, presume_full, other |
+| `hospitalization_id` | — | Local : séjour pendant lequel la décision a été prise (non exporté) |
+| `comment` | — | Local : contexte de la décision (non exporté) |
+
+Choix proposés à la saisie (catégorie CLIF) :
+
+| Libellé CritiCare | Catégorie |
+|---|---|
+| Réanimation complète | `full` |
+| Pas d'intubation (DNI) | `dni_only` |
+| Pas de réanimation cardio-pulmonaire en cas d'arrêt (DNR) | `dnr` |
+| Ni réanimation cardio-pulmonaire ni intubation (DNR + DNI) | `dnr_or_dni` |
+| Soins de confort exclusifs (arrêt des thérapeutiques actives) | `and` |
+| Autre limitation (à préciser) | `other` |
+| Aucune décision saisie pendant le séjour (affichage seulement) | `presume_full` |
+
+Règles applicatives :
+- Saisie réservée aux rôles **SENIOR** et **ADMIN** ; consultation par tous ; action tracée `code_status.changed`.
+- Historique en écriture seule : une nouvelle décision remplace la précédente, rien n'est modifié ni supprimé.
+- Le statut affiché pour un séjour est la dernière décision prise **depuis l'admission** : une limitation d'un séjour antérieur n'est jamais reprise automatiquement.
+- Aucune saisie sur un séjour clôturé ; la décision ne peut pas précéder l'admission.

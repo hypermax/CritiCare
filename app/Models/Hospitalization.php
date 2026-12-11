@@ -43,6 +43,24 @@ class Hospitalization extends Model
         return $this->hasOne(Adt::class)->whereNull('out_dttm')->latestOfMany('in_dttm');
     }
 
+    /**
+     * Statut de réanimation en vigueur pour CE séjour : dernière décision prise
+     * depuis l'admission (le statut d'un séjour antérieur n'est pas repris).
+     * Retourne null si aucune décision n'a été saisie pendant le séjour.
+     */
+    public function currentCodeStatus(): ?CodeStatus
+    {
+        $statuses = $this->patient->relationLoaded('codeStatuses')
+            ? $this->patient->codeStatuses
+            : $this->patient->codeStatuses()->get();
+
+        return $statuses
+            ->filter(fn (CodeStatus $cs) => $cs->start_dttm->greaterThanOrEqualTo($this->admission_dttm)
+                && ($this->discharge_dttm === null || $cs->start_dttm->lessThanOrEqualTo($this->discharge_dttm)))
+            ->sortByDesc(fn (CodeStatus $cs) => [$cs->start_dttm->timestamp, $cs->id])
+            ->first();
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

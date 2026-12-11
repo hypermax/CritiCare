@@ -26,6 +26,12 @@ class Patient extends Model
         return $this->hasMany(Hospitalization::class);
     }
 
+    /** Historique des statuts de réanimation (CLIF code_status), du plus récent au plus ancien. */
+    public function codeStatuses(): HasMany
+    {
+        return $this->hasMany(CodeStatus::class)->orderByDesc('start_dttm')->orderByDesc('id');
+    }
+
     public function getFullNameAttribute(): string
     {
         return strtoupper($this->last_name) . ' ' . $this->first_name;
