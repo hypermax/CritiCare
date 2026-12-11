@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Hospitalization extends Model
 {
@@ -27,6 +29,18 @@ class Hospitalization extends Model
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    /** Mouvements (segments CLIF « adt »), du plus ancien au plus récent. */
+    public function adtMovements(): HasMany
+    {
+        return $this->hasMany(Adt::class)->orderBy('in_dttm')->orderBy('id');
+    }
+
+    /** Segment de localisation en cours (out_dttm vide). */
+    public function currentAdt(): HasOne
+    {
+        return $this->hasOne(Adt::class)->whereNull('out_dttm')->latestOfMany('in_dttm');
     }
 
     public function creator(): BelongsTo

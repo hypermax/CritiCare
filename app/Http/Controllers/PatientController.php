@@ -87,7 +87,8 @@ class PatientController extends Controller
     public function show(Patient $patient): View
     {
         $patient->load(['hospitalizations' => function ($query) {
-            $query->with('creator')->orderByDesc('admission_dttm');
+            $query->with(['creator', 'adtMovements.creator', 'adtMovements.hospitalization'])
+                ->orderByDesc('admission_dttm');
         }]);
 
         $activeStay = $patient->hospitalizations->firstWhere('status', 'active');

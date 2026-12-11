@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\BedTransferController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DischargeController;
 use App\Http\Controllers\PatientController;
@@ -38,6 +39,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/hospitalizations/{hospitalization}/discharge', [DischargeController::class, 'update'])
         ->middleware('role:ADMIN,SENIOR,JUNIOR')
         ->name('discharges.update');
+
+    Route::get('/hospitalizations/{hospitalization}/bed', [BedTransferController::class, 'edit'])
+        ->middleware('role:ADMIN,SENIOR,JUNIOR,NURSE')
+        ->name('bed-transfers.edit');
+    Route::put('/hospitalizations/{hospitalization}/bed', [BedTransferController::class, 'update'])
+        ->middleware('role:ADMIN,SENIOR,JUNIOR,NURSE')
+        ->name('bed-transfers.update');
 
     Route::middleware('role:ADMIN')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
