@@ -86,12 +86,14 @@ class PatientController extends Controller
      */
     public function show(Patient $patient): View
     {
-        $patient->load(['hospitalizations' => function ($query) {
+        $patient->load(['codeStatuses.creator', 'hospitalizations' => function ($query) {
             $query->with(['creator', 'adtMovements.creator', 'adtMovements.hospitalization'])
                 ->orderByDesc('admission_dttm');
         }]);
 
         $activeStay = $patient->hospitalizations->firstWhere('status', 'active');
+        $activeStay?->setRelation('patient', $patient);
+        $currentCodeStatus = $activeStay?->currentCodeStatus();
 
         $totalDays = $patient->hospitalizations->sum(function ($stay) {
             $end = $stay->discharge_dttm ?? now();
@@ -103,6 +105,7 @@ class PatientController extends Controller
             'patient' => $patient,
             'activeStay' => $activeStay,
             'totalDays' => $totalDays,
+            'currentCodeStatus' => $currentCodeStatus,
         ]);
     }
 }

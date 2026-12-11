@@ -75,6 +75,34 @@
                 </div>
             @endif
 
+            {{-- Statut de réanimation (CLIF code_status) --}}
+            @if($activeStay)
+                <div class="bg-white shadow-sm rounded-lg p-4 flex items-center justify-between {{ $currentCodeStatus?->is_limitation ? 'border-l-4 border-red-500' : '' }}">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Statut de réanimation</p>
+                        <div class="flex items-center gap-2">
+                            @include('code-status._badge', ['codeStatus' => $currentCodeStatus])
+                            <span class="font-semibold text-gray-800">
+                                {{ $currentCodeStatus?->code_status_name ?? 'Aucune décision saisie pendant ce séjour' }}
+                            </span>
+                        </div>
+                        @if($currentCodeStatus)
+                            <p class="text-xs text-gray-500 mt-1">
+                                Décidé le {{ $currentCodeStatus->start_dttm->format('d/m/Y H:i') }}
+                                par {{ $currentCodeStatus->creator->name ?? '—' }}
+                                @if($currentCodeStatus->comment) — {{ $currentCodeStatus->comment }} @endif
+                            </p>
+                        @endif
+                    </div>
+                    @if(auth()->user()->hasAnyRole(['ADMIN', 'SENIOR']))
+                        <a href="{{ route('code-status.create', $activeStay) }}"
+                           class="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700 text-sm whitespace-nowrap">
+                            Modifier le statut
+                        </a>
+                    @endif
+                </div>
+            @endif
+
             {{-- Identité + résumé --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white shadow-sm rounded-lg p-6">
@@ -229,6 +257,40 @@
                             @empty
                                 <tr>
                                     <td colspan="8" class="py-4 text-center text-gray-400">Aucun mouvement enregistré.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Historique des statuts de réanimation (CLIF code_status) --}}
+            <div class="bg-white shadow-sm rounded-lg p-6">
+                <h3 class="font-semibold text-gray-700 mb-1">Historique des statuts de réanimation</h3>
+                <p class="text-xs text-gray-500 mb-4">Décisions de limitation thérapeutique, de la plus récente à la plus ancienne (table CLIF « code_status »).</p>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-gray-500 border-b">
+                                <th class="py-2 pr-4">Date</th>
+                                <th class="pr-4">Statut</th>
+                                <th class="pr-4">Décision</th>
+                                <th class="pr-4">Contexte</th>
+                                <th>Décidé par</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($patient->codeStatuses as $cs)
+                                <tr class="border-b">
+                                    <td class="py-2 pr-4 whitespace-nowrap">{{ $cs->start_dttm->format('d/m/Y H:i') }}</td>
+                                    <td class="pr-4">@include('code-status._badge', ['codeStatus' => $cs])</td>
+                                    <td class="pr-4">{{ $cs->code_status_name }}</td>
+                                    <td class="pr-4">{{ $cs->comment ?? '—' }}</td>
+                                    <td>{{ $cs->creator->name ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-4 text-center text-gray-400">Aucune décision enregistrée.</td>
                                 </tr>
                             @endforelse
                         </tbody>
