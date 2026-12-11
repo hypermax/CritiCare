@@ -23,6 +23,13 @@
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            @if (session('success'))
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">{{ session('error') }}</div>
+            @endif
+
             {{-- Bandeau décès (prioritaire) --}}
             @if($deceasedStay)
                 <div class="bg-red-50 border border-red-300 rounded-lg p-4">
@@ -51,12 +58,20 @@
                             — Provenance : {{ $activeStay->admission_source }}
                         </p>
                     </div>
-                    @if(auth()->user()->hasAnyRole(['ADMIN', 'SENIOR', 'JUNIOR']))
-                        <a href="{{ route('discharges.edit', $activeStay) }}"
-                           class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm whitespace-nowrap">
-                            Clôturer le séjour
-                        </a>
-                    @endif
+                    <div class="flex gap-2">
+                        @if(auth()->user()->hasAnyRole(['ADMIN', 'SENIOR', 'JUNIOR', 'NURSE']))
+                            <a href="{{ route('bed-transfers.edit', $activeStay) }}"
+                               class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 text-sm whitespace-nowrap">
+                                Changer de lit
+                            </a>
+                        @endif
+                        @if(auth()->user()->hasAnyRole(['ADMIN', 'SENIOR', 'JUNIOR']))
+                            <a href="{{ route('discharges.edit', $activeStay) }}"
+                               class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 text-sm whitespace-nowrap">
+                                Clôturer le séjour
+                            </a>
+                        @endif
+                    </div>
                 </div>
             @endif
 
@@ -174,6 +189,46 @@
                                     <td colspan="8" class="py-4 text-center text-gray-400">
                                         Aucun séjour enregistré.
                                     </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Mouvements (table CLIF adt) --}}
+            <div class="bg-white shadow-sm rounded-lg p-6">
+                <h3 class="font-semibold text-gray-700 mb-1">Mouvements et lits</h3>
+                <p class="text-xs text-gray-500 mb-4">Localisation physique du patient, segment par segment (table CLIF « adt »).</p>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-gray-500 border-b">
+                                <th class="py-2 pr-4">Séjour</th>
+                                <th class="pr-4">Unité</th>
+                                <th class="pr-4">Chambre</th>
+                                <th class="pr-4">Lit</th>
+                                <th class="pr-4">Entrée</th>
+                                <th class="pr-4">Sortie</th>
+                                <th class="pr-4">Durée</th>
+                                <th>Saisi par</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($patient->hospitalizations->flatMap(fn ($stay) => $stay->adtMovements) as $move)
+                                <tr class="border-b {{ $move->out_dttm ? '' : 'bg-green-50' }}">
+                                    <td class="py-2 pr-4">{{ $move->hospitalization->admission_dttm->format('d/m/Y') }}</td>
+                                    <td class="pr-4">{{ $move->location_name }}</td>
+                                    <td class="pr-4">{{ $move->room_id ?? '—' }}</td>
+                                    <td class="pr-4 font-semibold">{{ $move->bed_id ?? '—' }}</td>
+                                    <td class="pr-4">{{ $move->in_dttm->format('d/m/Y H:i') }}</td>
+                                    <td class="pr-4">{{ $move->out_dttm?->format('d/m/Y H:i') ?? 'en cours' }}</td>
+                                    <td class="pr-4">{{ intdiv($move->duration_hours, 24) }} j {{ $move->duration_hours % 24 }} h</td>
+                                    <td>{{ $move->creator->name ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="py-4 text-center text-gray-400">Aucun mouvement enregistré.</td>
                                 </tr>
                             @endforelse
                         </tbody>

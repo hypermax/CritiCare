@@ -67,6 +67,7 @@ class AuditLog extends Model
             'admission.created' => 'Admission',
             'discharge.transferred' => 'Sortie (transfert)',
             'discharge.deceased' => 'Décès',
+            'adt.bed_changed' => 'Changement de lit',
             'user.created' => 'Compte créé',
             'user.role_changed' => 'Rôle modifié',
             'user.password_reset' => 'Mot de passe réinitialisé',

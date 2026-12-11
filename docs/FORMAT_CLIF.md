@@ -20,7 +20,7 @@
 |---|---|---|
 | `patient` | Démographie invariante | ✅ Existe (`patients`) |
 | `hospitalization` | Une ligne par séjour | ✅ Existe (`hospitalizations`) |
-| `adt` | Mouvements (lit, unité, entrée/sortie) | 🔶 Partiel : `bed_number` porté par `hospitalizations` ; table `adt` dédiée à créer quand changement de lit en cours de séjour |
+| `adt` | Mouvements (lit, unité, entrée/sortie) | ✅ Existe (`adt`, alignée CLIF 3.0 : `room_id`, `bed_id`) |
 | `vitals` | Signes vitaux horodatés | ⏳ Prochain chantier |
 | `respiratory_support` | Ventilation (device, mode, FiO2, PEEP…) | ⏳ Planifié |
 | `medication_admin_continuous` | Perfusion continue (catécholamines, sédation) | ⏳ Planifié |
@@ -58,7 +58,7 @@ Tables applicatives **hors périmètre CLIF** (jamais exportées) : `audit_logs`
 | — | `admission_type_category` | À dériver : mapping des services + admissions directes vers les catégories mCIDE |
 | `status` / `discharge_destination` | `discharge_category` | Mapping ci-dessous |
 | `death_cause` | — | Champ local sans équivalent CLIF 2.1.0 : texte libre obligatoire si décès ; pourra alimenter `hospital_diagnosis` |
-| `bed_number` | `adt.location_name` | Avec `location_category = "icu"` |
+| `bed_number` | `adt.bed_id` | Lit courant (copie du dernier segment `adt`) |
 | — | `age_at_admission` | Calculé à l'export depuis `birth_date` |
 
 **Mapping `status` + destination → `discharge_category` :**
@@ -96,3 +96,27 @@ Noms de tables et colonnes **identiques** au dictionnaire CLIF 2.1.0 (snake_case
 - [ ] Les horodatages sont des `datetime` (pas de `date` tronquée pour les événements)
 - [ ] La clé de rattachement est `hospitalization_id` (jamais `patient_id` seul pour les événements de séjour, sauf `code_status` et `microbiology_culture`)
 - [ ] La migration est versionnée + ce document mis à jour si nouvelle table
+
+
+## 5. Table `adt` (CLIF 3.0) — implémentée
+
+Référence : https://clif-icu.com/data-dictionary/data-dictionary-3.0.0 (section `adt`).
+Une ligne = un segment de localisation physique (start-stop). L'`adt` décrit **où** est le patient, pas son statut.
+
+| CritiCare `adt` | CLIF 3.0 | Règle |
+|---|---|---|
+| `hospitalization_id` | `hospitalization_id` | Séjour de réanimation |
+| `in_dttm` / `out_dttm` | `in_dttm` / `out_dttm` | `out_dttm` vide = segment en cours ; export en UTC |
+| `location_name` | `location_name` | Nom du service (paramètre `service_name`) |
+| `location_category` | `location_category` | `icu` pour la réanimation ; valeurs mCIDE : ed, ward, stepdown, icu, procedural, l_and_d, hospice, psych, rehab, radiology, dialysis, other |
+| `location_type` | `location_type` | Paramètre `icu_location_type` (défaut `medical_icu`), selon les capacités infirmières de l'unité |
+| `room_id` | `room_id` | Chambre / box, texte libre (facultatif) |
+| `bed_id` | `bed_id` | Numéro de lit |
+| — | `hospital_id`, `hospital_type` | Ajoutés à l'export (`academic` pour un CHU) |
+
+Règles applicatives :
+- **Admission** → ouverture automatique d'un segment `icu` (`in_dttm = admission_dttm`).
+- **Changement de lit** (écran « Changer de lit », rôles ADMIN/SENIOR/JUNIOR/NURSE) → clôture du segment en cours et ouverture d'un nouveau ; `hospitalizations.bed_number` est mis à jour ; action tracée `adt.bed_changed`.
+- **Sortie (transfert/décès)** → clôture du segment en cours à `discharge_dttm`.
+- **Contrôles** : `out_dttm > in_dttm`, lit cible libre, aucun mouvement sur un séjour clôturé.
+- La migration reprend les séjours existants (un segment par séjour).
