@@ -21,7 +21,7 @@
 | `patient` | Démographie invariante | ✅ Existe (`patients`) |
 | `hospitalization` | Une ligne par séjour | ✅ Existe (`hospitalizations`) |
 | `adt` | Mouvements (lit, unité, entrée/sortie) | ✅ Existe (`adt`, alignée CLIF 3.0 : `room_id`, `bed_id`) |
-| `vitals` | Signes vitaux horodatés | ⏳ Prochain chantier |
+| `vitals` | Signes vitaux horodatés | ✅ Existe (`vitals`, CLIF 3.0) |
 | `respiratory_support` | Ventilation (device, mode, FiO2, PEEP…) | ⏳ Planifié |
 | `medication_admin_continuous` | Perfusion continue (catécholamines, sédation) | ⏳ Planifié |
 | `medication_admin_intermittent` | Doses discrètes (ATB, bolus) | ⏳ Planifié |
@@ -153,3 +153,39 @@ Règles applicatives :
 - Historique en écriture seule : une nouvelle décision remplace la précédente, rien n'est modifié ni supprimé.
 - Le statut affiché pour un séjour est la dernière décision prise **depuis l'admission** : une limitation d'un séjour antérieur n'est jamais reprise automatiquement.
 - Aucune saisie sur un séjour clôturé ; la décision ne peut pas précéder l'admission.
+
+
+## 7. Table `vitals` (CLIF 3.0) — implémentée
+
+Référence : https://clif-icu.com/data-dictionary/data-dictionary-3.0.0 (section `vitals`).
+Format long : **une mesure par ligne**. Un relevé saisi à l'écran produit autant de lignes que de paramètres renseignés.
+
+| CritiCare `vitals` | CLIF 3.0 | Règle |
+|---|---|---|
+| `hospitalization_id` | `hospitalization_id` | Séjour de réanimation |
+| `recorded_dttm` | `recorded_dttm` | Heure de saisie (automatique) ; export UTC |
+| `measured_dttm` | `measured_dttm` | Heure de la mesure au lit (saisie, défaut = maintenant) ; export UTC |
+| `vital_name` | `vital_name` | Libellé français |
+| `vital_category` | `vital_category` | 11 valeurs CLIF (ci-dessous) |
+| `vital_value` | `vital_value` | Unité de référence CLIF |
+| `meas_site_name` | `meas_site_name` | PA : `cuff` (brassard) ou `arterial` (cathéter) ; autres : `unspecified` |
+| `entered_in_error_at/_by` | — | Local : mesure barrée, **exclue de l'export** |
+
+| Catégorie | Libellé | Unité | Bornes acceptées |
+|---|---|---|---|
+| `heart_rate` | FC | bpm | 0–300 |
+| `sbp` / `dbp` / `map` | PAS / PAD / PAM | mmHg | 0–300 / 0–250 / 0–250 |
+| `respiratory_rate` | FR | /min | 0–80 |
+| `spo2` | SpO2 | % | 0–100 |
+| `temp_c` | Température | °C | 25–45 |
+| `weight_kg` | Poids | kg | 0,5–400 |
+| `height_cm` | Taille | cm | 30–250 |
+| `intracranial_pressure` | PIC | mmHg | −10–100 |
+| `pulse_pressure_variation` | VPP | % | 0–100 |
+
+Règles applicatives :
+- Saisie : tous les rôles cliniques (ADMIN, SENIOR, JUNIOR, INTERN, NURSE) ; consultation : tous.
+- PAS > PAD obligatoire ; la PAM n'est jamais calculée automatiquement (CLIF : ligne `map` propre).
+- Mesure ni antérieure à l'admission, ni dans le futur ; aucune saisie sur un séjour clôturé.
+- Correction : une mesure erronée est **barrée** (auteur de la saisie, SENIOR ou ADMIN), jamais supprimée ; tracé `vitals.entered_in_error`.
+- Courbes (Chart.js embarqué dans le build, fonctionne sans Internet) : 24 h, 72 h, 7 jours ou séjour entier.

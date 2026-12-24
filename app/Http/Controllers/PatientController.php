@@ -95,6 +95,16 @@ class PatientController extends Controller
         $activeStay?->setRelation('patient', $patient);
         $currentCodeStatus = $activeStay?->currentCodeStatus();
 
+        // Dernière valeur valide de chaque signe vital (séjour en cours)
+        $latestVitals = $activeStay
+            ? $activeStay->vitals()->valid()
+                ->whereIn('vital_category', ['heart_rate', 'sbp', 'dbp', 'map', 'respiratory_rate', 'spo2', 'temp_c'])
+                ->orderByRaw('COALESCE(measured_dttm, recorded_dttm) DESC')->orderByDesc('id')
+                ->get()->unique('vital_category')
+                ->sortBy(fn ($v) => array_search($v->vital_category, array_keys(\App\Models\Vital::CATEGORIES)))
+                ->values()
+            : collect();
+
         $totalDays = $patient->hospitalizations->sum(function ($stay) {
             $end = $stay->discharge_dttm ?? now();
 
@@ -106,6 +116,7 @@ class PatientController extends Controller
             'activeStay' => $activeStay,
             'totalDays' => $totalDays,
             'currentCodeStatus' => $currentCodeStatus,
+            'latestVitals' => $latestVitals,
         ]);
     }
 }

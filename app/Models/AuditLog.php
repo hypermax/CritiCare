@@ -69,6 +69,8 @@ class AuditLog extends Model
             'discharge.deceased' => 'Décès',
             'adt.bed_changed' => 'Changement de lit',
             'code_status.changed' => 'Statut de réanimation',
+            'vitals.recorded' => 'Signes vitaux saisis',
+            'vitals.entered_in_error' => 'Signe vital barré',
             'user.created' => 'Compte créé',
             'user.role_changed' => 'Rôle modifié',
             'user.password_reset' => 'Mot de passe réinitialisé',

@@ -61,6 +61,12 @@ class Hospitalization extends Model
             ->first();
     }
 
+    /** Signes vitaux du séjour (CLIF vitals). */
+    public function vitals(): HasMany
+    {
+        return $this->hasMany(Vital::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

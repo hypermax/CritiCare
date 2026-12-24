@@ -57,8 +57,21 @@
                             — {{ $activeStay->admission_diagnosis }}
                             — Provenance : {{ $activeStay->admission_source }}
                         </p>
+                        @if($latestVitals->isNotEmpty())
+                            <p class="text-sm text-gray-700 mt-1">
+                                Derniers signes vitaux :
+                                @foreach($latestVitals as $v)
+                                    <span class="whitespace-nowrap mr-2"><span class="text-gray-500">{{ \App\Models\Vital::CATEGORIES[$v->vital_category]['short'] }}</span> <span class="font-semibold">{{ $v->display_value }}</span></span>
+                                @endforeach
+                                <span class="text-xs text-gray-500">({{ $latestVitals->max(fn ($v) => $v->taken_at)->format('d/m H:i') }})</span>
+                            </p>
+                        @endif
                     </div>
                     <div class="flex gap-2">
+                        <a href="{{ route('vitals.index', $activeStay) }}"
+                           class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800 text-sm whitespace-nowrap">
+                            Surveillance
+                        </a>
                         @if(auth()->user()->hasAnyRole(['ADMIN', 'SENIOR', 'JUNIOR', 'NURSE']))
                             <a href="{{ route('bed-transfers.edit', $activeStay) }}"
                                class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 text-sm whitespace-nowrap">
