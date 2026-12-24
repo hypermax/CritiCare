@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\BedTransferController;
 use App\Http\Controllers\CodeStatusController;
+use App\Http\Controllers\VitalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DischargeController;
 use App\Http\Controllers\PatientController;
@@ -54,6 +55,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/hospitalizations/{hospitalization}/code-status', [CodeStatusController::class, 'store'])
         ->middleware('role:ADMIN,SENIOR')
         ->name('code-status.store');
+
+    Route::get('/hospitalizations/{hospitalization}/vitals', [VitalController::class, 'index'])
+        ->name('vitals.index');
+    Route::get('/hospitalizations/{hospitalization}/vitals/create', [VitalController::class, 'create'])
+        ->middleware('role:ADMIN,SENIOR,JUNIOR,INTERN,NURSE')
+        ->name('vitals.create');
+    Route::post('/hospitalizations/{hospitalization}/vitals', [VitalController::class, 'store'])
+        ->middleware('role:ADMIN,SENIOR,JUNIOR,INTERN,NURSE')
+        ->name('vitals.store');
+    Route::patch('/hospitalizations/{hospitalization}/vitals/{vital}/error', [VitalController::class, 'markError'])
+        ->middleware('role:ADMIN,SENIOR,JUNIOR,INTERN,NURSE')
+        ->name('vitals.error');
 
     Route::middleware('role:ADMIN')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
